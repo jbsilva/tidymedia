@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Julio Batista Silva", email = "python@juliobs.com" },
 ]
-requires-python = ">=3.15"
+requires-python = ">=3.15,<4"
 license = "MIT"
 license-files = ["LICENSE"]
 keywords = [
