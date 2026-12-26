@@ -1,0 +1,63 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "44 5 * * 3"
+
+# Cancel a superseded pull request scan, but never the scan of main or the weekly one, which the
+# Security tab shows.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # actions/checkout
+      security-events: write # upload the results
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # No paths on this entry: a list of paths would hide the workflow files from it.
+          - language: actions
+          - language: python
+            # The tests are not shipped and only touch temporary folders.
+            config: |
+              paths:
+                - src
+                - scripts
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # With build-mode none the extractor reads the source and installs nothing, so no Python or
+      # uv setup. CodeQL 2.27.7 (December 2026) parses the Python 3.15 lazy imports without a
+      # single error.
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          config: ${{ matrix.config }}
+          # Security queries only. The quality suite reports every exhaustive match statement as a
+          # function that can fall off its end, and ruff and ty cover the rest of it.
+          queries: security-extended
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.language }}"
