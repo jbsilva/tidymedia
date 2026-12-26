@@ -1,8 +1,28 @@
 """The typed values the rest of the package passes around."""
 
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import PurePath
 lazy from datetime import datetime
+
+
+class Kind(Enum):
+    """What a file from an iPhone is, and the folder, under the one being sorted, it goes to."""
+
+    CAMERA = "."
+    """A photo or video from the iPhone's own camera."""
+
+    APP_COPY = "camera-copies"
+    """
+    A copy the Canon or the Insta360 app put on the phone.
+
+    The camera holds the original.
+    """
+
+    OTHER = "others"
+    """Anything else: a picture saved from the web or from another app."""
+
+    SCREENSHOT = "screenshots"
 
 
 @dataclass(frozen=True, slots=True)

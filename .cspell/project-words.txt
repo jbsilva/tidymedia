@@ -1,12 +1,17 @@
 addopts
+Arashi
 bandit
+BXRA
 charliermarsh
 docformatter
 docstrings
+EBLB
 EDITMSG
 exif
 exiftool
 frontmatter
+GZHC
+Insta
 juliobs
 Lightroom
 mdformat
