@@ -1,5 +1,6 @@
 addopts
 bandit
+charliermarsh
 docformatter
 docstrings
 EDITMSG
@@ -12,7 +13,10 @@ numprocesses
 poethepoet
 prek
 pycache
+pycqa
 pyupgrade
+tamasfe
+tekumara
 tidymedia
 uv_build
 venv
