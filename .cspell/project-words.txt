@@ -7,6 +7,7 @@ charliermarsh
 CPF
 darktable
 DJI
+DMCP
 docformatter
 docstrings
 EBLB
