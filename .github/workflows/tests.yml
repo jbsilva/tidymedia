@@ -1,0 +1,95 @@
+name: tests
+
+on:
+  # Pushes to main only: a pull request branch already runs through pull_request.
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel a superseded run on a pull request, but never on main.
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS is where tidymedia runs, on a disk that ignores case. Ubuntu's disk minds case,
+        # which is the other half of every rename that changes only the case of a name.
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install exiftool
+        # The runner images ship none. The script pins one release and checks its SHA-256.
+        run: python scripts/install_exiftool.py "$RUNNER_TEMP/exiftool"
+
+      - name: Install dependencies
+        # --locked fails on a drifted uv.lock instead of resolving it again. --no-build keeps the
+        # build code of a third-party sdist from running; tidymedia itself exists only as source.
+        run: uv sync --locked --no-build --no-binary-package tidymedia --group test
+
+      - name: Run tests
+        env:
+          # A missing exiftool fails the run instead of skipping the end-to-end tests.
+          TIDYMEDIA_REQUIRE_EXIFTOOL: "1"
+        # The coverage floor lives here, not in pyproject.toml, where it would also fail every
+        # local run of a single test.
+        run: uv run --locked --no-build --no-binary-package tidymedia pytest --cov-fail-under=95
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install dev dependencies
+        # ty checks tests/ too, so it needs the test group.
+        run: uv sync --locked --no-build --no-binary-package tidymedia --group dev --group test
+
+      - name: ruff check
+        run: uv run --locked --no-build --no-binary-package tidymedia ruff check --no-fix .
+
+      - name: ruff format
+        run: uv run --locked --no-build --no-binary-package tidymedia ruff format --check .
+
+      - name: ty type check
+        run: uv run --locked --no-build --no-binary-package tidymedia ty check
+
+      - name: import-linter layering
+        # Same contracts as the hook: a pull request from a clone without the hooks still runs them.
+        run: uv run --locked --no-build --no-binary-package tidymedia lint-imports
+
+      - name: bandit security scan
+        run: >-
+          uv run --locked --no-build --no-binary-package tidymedia
+          bandit -q -c pyproject.toml -r src scripts
