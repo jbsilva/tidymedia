@@ -11,3 +11,7 @@ class TidymediaError(Exception):
 
 class ExiftoolError(TidymediaError):
     """Exiftool is missing, or it failed without reading a single file."""
+
+
+class ConflictError(TidymediaError):
+    """A target the plan found free was taken by the time the move ran."""

@@ -12,6 +12,7 @@ docformatter
 docstrings
 EBLB
 EDITMSG
+EXDEV
 exif
 exiftool
 frontmatter
