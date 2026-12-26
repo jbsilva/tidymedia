@@ -118,6 +118,7 @@ ignore = [
     "ARG001",  # Allow unused arguments in tests (for pytest fixtures)
     "INP001",  # No __init__.py needed - pytest uses --import-mode=importlib
     "PLR2004", # A literal in the assertion reads better than a constant above it
+    "DTZ001",  # A photo's date is local wall-clock time, with no zone, so the tests build it so
 ]
 "**/__init__.py" = [
     "D104", # Allow empty __init__.py files

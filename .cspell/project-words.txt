@@ -8,6 +8,7 @@ exif
 exiftool
 frontmatter
 juliobs
+Lightroom
 mdformat
 numprocesses
 poethepoet
@@ -15,6 +16,8 @@ prek
 pycache
 pycqa
 pyupgrade
+subsec
+surrogateescape
 tamasfe
 tekumara
 tidymedia
