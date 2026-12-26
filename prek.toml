@@ -108,6 +108,13 @@ repo = "https://github.com/renovatebot/pre-commit-hooks"
 rev = "5d757c7514fa61393bcf18f65a933ec3a47a2600"  # frozen: 45.52.0
 hooks = [{ id = "renovate-config-validator", args = ["--strict"] }]
 
+# The same audit of the GitHub Actions workflows that zizmor.yml runs, so a finding shows up before
+# the push.
+[[repos]]
+repo = "https://github.com/zizmorcore/zizmor-pre-commit"
+rev = "c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8"  # frozen: v1.33.1
+hooks = [{ id = "zizmor" }]
+
 # Local hooks run the tool already installed in the project venv, so the hook and the commands
 # AGENTS.md documents execute the same locked version.
 [[repos]]

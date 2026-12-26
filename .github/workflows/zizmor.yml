@@ -1,0 +1,61 @@
+# Static analysis of the GitHub Actions workflows themselves (https://docs.zizmor.sh): credentials
+# left in the checkout, cache poisoning, template injection, permissions wider than a job needs.
+# The prek hook runs the same audit before a commit.
+name: zizmor
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Cancel a superseded pull request scan, but never the scan of main, which the Security tab shows.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Nothing by default. The job asks for what it needs.
+permissions: {}
+
+jobs:
+  zizmor:
+    name: Audit workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # actions/checkout
+      security-events: write # upload-sarif
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # zizmor needs none of the project's own dependencies. GH_TOKEN turns on the audits that ask
+      # the GitHub API (known-vulnerable-actions, stale-action-refs). Without it they do not run.
+      - name: Run zizmor
+        run: >-
+          uv run --only-group dev --locked --no-build
+          zizmor --format=sarif . > results.sarif
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload SARIF to code scanning
+        # A pull request from a fork gets a read-only token, so the upload would fail there. The
+        # gate below still runs. On push and workflow_dispatch the field is null, so this is true.
+        if: ${{ !github.event.pull_request.head.repo.fork }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: results.sarif
+          category: zizmor
+
+      - name: Fail on findings
+        # --format=sarif always exits 0, so a second run, which takes under a second, fails the job
+        # on a finding.
+        run: uv run --only-group dev --locked --no-build zizmor .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

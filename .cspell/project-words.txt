@@ -45,6 +45,7 @@ pytestmark
 pyupgrade
 readouterr
 renovatebot
+sarif
 SRT
 subsec
 subsecond
@@ -59,3 +60,4 @@ venv
 wrapped
 xdist
 XMP
+zizmorcore

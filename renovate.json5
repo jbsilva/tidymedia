@@ -121,5 +121,10 @@
       matchPackageNames: ["bandit", "PyCQA/bandit"],
       groupName: "bandit",
     },
+    {
+      description: "zizmor: the dev dependency and the zizmor-pre-commit hook",
+      matchPackageNames: ["zizmor", "zizmorcore/zizmor-pre-commit"],
+      groupName: "zizmor",
+    },
   ],
 }
