@@ -22,3 +22,8 @@ hooks = [
   { id = "mixed-line-ending" },
   { id = "trailing-whitespace" },
 ]
+
+[[repos]]
+repo = "https://github.com/astral-sh/uv-pre-commit"
+rev = "9c045ec19dc98040ec6b39dc18b1939e9640187a"  # frozen: 0.14.0
+hooks = [{ id = "uv-lock" }]
