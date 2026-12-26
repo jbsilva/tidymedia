@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import datetime
+lazy from pathlib import Path
 
 from tidymedia.models import Media
 
@@ -22,3 +23,9 @@ def screenshot(name: str, **tags: object) -> Media:
 def index(*media: Media) -> dict[str, Media]:
     """Key the files by name, as the reader hands them over."""
     return {item.name: item for item in media}
+
+
+def put(root: Path, path: str, content: str) -> None:
+    """Write a file that is there before the run, with the folders it is in."""
+    (root / path).parent.mkdir(parents=True, exist_ok=True)
+    (root / path).write_text(content)
