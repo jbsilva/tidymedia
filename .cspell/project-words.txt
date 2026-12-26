@@ -41,6 +41,7 @@ poethepoet
 prek
 pycache
 pycqa
+pypa
 pytestmark
 pyupgrade
 readouterr
@@ -53,6 +54,7 @@ surrogateescape
 tamasfe
 tekumara
 testpaths
+testpypi
 tidymedia
 udcff
 uv_build
