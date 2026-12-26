@@ -4,6 +4,7 @@ docstrings
 EDITMSG
 exif
 exiftool
+frontmatter
 juliobs
 mdformat
 poethepoet
