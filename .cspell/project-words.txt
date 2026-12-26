@@ -1,10 +1,13 @@
 AAE
 addopts
 Arashi
+backslashreplace
 bandit
 BXRA
+capsys
 charliermarsh
 CPF
+cyclopts
 darktable
 DJI
 DMCP
@@ -30,6 +33,7 @@ prek
 pycache
 pycqa
 pyupgrade
+readouterr
 SRT
 subsec
 subsecond
@@ -37,6 +41,7 @@ surrogateescape
 tamasfe
 tekumara
 tidymedia
+udcff
 uv_build
 venv
 wrapped

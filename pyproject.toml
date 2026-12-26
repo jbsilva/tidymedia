@@ -35,7 +35,10 @@ classifiers = [
     "Topic :: Multimedia :: Video",
     "Topic :: Utilities",
 ]
-dependencies = []
+dependencies = [
+    "cyclopts>=5.10.0",
+    "rich>=15.0.0",
+]
 
 [project.urls]
 Repository = "https://github.com/jbsilva/tidymedia"
@@ -51,6 +54,9 @@ exclude-newer = "1 day"
 [build-system]
 requires = ["uv_build>=0.14.0,<1.0.0"]
 build-backend = "uv_build"
+
+[project.scripts]
+tidymedia = "tidymedia.main:main"
 
 [dependency-groups]
 dev = [

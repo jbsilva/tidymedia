@@ -40,6 +40,11 @@ def put(root: Path, path: str, content: str) -> None:
     (root / path).write_text(content)
 
 
+def files(root: Path) -> list[str]:
+    """List every file under ``root``, by its path below it."""
+    return sorted(str(path.relative_to(root)) for path in root.rglob("*") if path.is_file())
+
+
 def run(
     root: Path,
     *media: Media,
