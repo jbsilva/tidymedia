@@ -16,6 +16,9 @@ lcov.info
 # Generated reports (coverage.xml)
 reports/
 
+# Machine-local Claude Code settings (hooks, permissions, enabled MCP servers)
+.claude/settings.local.json
+
 # Hypothesis example database (the failing inputs it replays first)
 .hypothesis/
 
