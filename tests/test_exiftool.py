@@ -103,7 +103,7 @@ def completed(stdout: str = "", returncode: int = 0, stderr: str = "") -> object
 def test_read_gives_every_name_a_media_even_without_tags(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A .CPF reads as plain text, so exiftool gives it no tags, yet it must still follow a clip."""
+    """A .CPF is not read, yet it must still follow its clip."""
     arg_files: list[str] = []
 
     def run(argv: list[str], **kwargs: object) -> object:
@@ -114,7 +114,7 @@ def test_read_gives_every_name_a_media_even_without_tags(
     media = exiftool.read(tmp_path, ["C0001.MP4", "C0001.CPF", "-odd.jpg"])
     assert media["C0001.CPF"] == Media("C0001.CPF")
     assert media["C0001.MP4"].taken is not None
-    assert arg_files == ["./C0001.MP4\n./C0001.CPF\n./-odd.jpg"]
+    assert arg_files == ["./C0001.MP4\n./-odd.jpg"]
 
 
 def test_read_takes_video_times_as_utc(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -133,6 +133,19 @@ def test_read_takes_video_times_as_utc(tmp_path: Path, monkeypatch: pytest.Monke
     exiftool.read(tmp_path, ["IMG_0045.MOV"])
     [argv] = calls
     assert argv[argv.index("-api") + 1] == "QuickTimeUTC"
+
+
+@pytest.mark.parametrize("name", ["IMG_0002.XMP", "DJI_0002.LRF", "DJI_0002.SRT", "IMG_0002.AAE"])
+def test_read_leaves_the_tags_of_a_sidecar_to_its_photo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """It carries the date of its photo or clip, and on that date it could land beside another."""
+
+    def run(*_: object, **__: object) -> object:
+        raise AssertionError
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert exiftool.read(tmp_path, [name]) == {name: Media(name)}
 
 
 def test_read_runs_nothing_for_no_files(tmp_path: Path) -> None:

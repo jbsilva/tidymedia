@@ -11,10 +11,12 @@ import json
 import re
 import subprocess  # nosec B404  # exiftool is the one program this package runs
 from datetime import datetime
+from pathlib import PurePath
 lazy from collections.abc import Iterable
 lazy from pathlib import Path
 
 from tidymedia.errors import ExiftoolError
+from tidymedia.followers import SIDECARS
 from tidymedia.models import Media
 
 
@@ -44,13 +46,19 @@ def read(directory: Path, names: Iterable[str]) -> dict[str, Media]:
     """
     Read the tags of the named files in ``directory``.
 
-    A name exiftool cannot read still gets a ``Media``, with no tags, so it can follow a photo.
+    A name exiftool cannot read still gets a ``Media``, with no tags, so it can follow a photo. So
+    does a sidecar: an .XMP has the date of its photo and an .LRF that of its clip, and on that date
+    it could land beside another one.
     """
     names = list(names)
-    listed = [f"./{name}" for name in names if _listable(name)]
+    listed = [f"./{name}" for name in names if _listable(name) and not _is_sidecar(name)]
     options = ["-api", "QuickTimeUTC", "-d", DATE_FORMAT, *(f"-{tag}" for tag in TAGS)]
     found = parse(_run(directory, options, listed)) if listed else {}
     return {name: found.get(name, Media(name)) for name in names}
+
+
+def _is_sidecar(name: str) -> bool:
+    return PurePath(name).suffix.lower() in SIDECARS
 
 
 def _listable(name: str) -> bool:

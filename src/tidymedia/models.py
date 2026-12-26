@@ -53,3 +53,25 @@ class Media:
     def stem(self) -> str:
         """The name without its extension."""
         return PurePath(self.name).stem
+
+
+@dataclass(frozen=True, slots=True)
+class Follower:
+    """A file that moves with a photo."""
+
+    name: str
+    tag: str
+    """
+    What goes between the photo's name and the extension.
+
+    ``_E`` for an edit, ``_O`` for the camera's adjustments, or empty. An .XMP named for the whole
+    file adds its extension, as in ``_E.heic``.
+    """
+
+
+@dataclass(frozen=True, slots=True)
+class Group:
+    """A photo or a video, and the files that move with it."""
+
+    master: str
+    followers: tuple[Follower, ...] = ()

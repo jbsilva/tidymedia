@@ -17,3 +17,8 @@ def photo(name: str, taken: datetime | None = TAKEN, **tags: object) -> Media:
 def screenshot(name: str, **tags: object) -> Media:
     """Build an iPhone screenshot, which carries no make."""
     return replace(Media(name, user_comment="Screenshot", taken=TAKEN, size="1320x2868"), **tags)
+
+
+def index(*media: Media) -> dict[str, Media]:
+    """Key the files by name, as the reader hands them over."""
+    return {item.name: item for item in media}
