@@ -43,6 +43,9 @@ Issues = "https://github.com/jbsilva/tidymedia/issues"
 Changelog = "https://github.com/jbsilva/tidymedia/blob/main/CHANGELOG.md"
 
 [tool.uv]
+# `uv run pytest` is the documented way to run the suite, and uv syncs to the default groups before
+# it runs anything, so test has to be one of them or pytest is uninstalled on the way in.
+default-groups = ["dev", "test"]
 exclude-newer = "1 day"
 
 [build-system]
@@ -55,6 +58,9 @@ dev = [
     "poethepoet>=0.49.0",
     "ruff>=0.17.8",
     "ty>=1.5.0",
+]
+test = [
+    "pytest>=9.2.0",
 ]
 
 [tool.poe]
@@ -76,6 +82,10 @@ cmd = "ty check"
 help = "Run every prek hook on all files"
 cmd = "prek run -a"
 executor = { with = ["prek"] }
+
+[tool.poe.tasks.test]
+help = "Run the test suite (extra arguments go to pytest)"
+cmd = "pytest"
 
 [tool.poe.tasks.check]
 help = "Run all the checks to do before a commit"
@@ -138,3 +148,17 @@ exclude_dirs = [".git", ".venv", "__pycache__", "tests"]
 
 [tool.bandit.assert_used]
 skips = ['tests/test_*.py']
+
+[tool.pytest.ini_options]
+# tests/ on the path so the modules there can import `helpers`. Under --import-mode=importlib a
+# test module is not part of a package, so a plain `from helpers import ...` would not resolve.
+pythonpath = ["tests"]
+addopts = [
+    "-ra",
+    "--durations=10",
+    "--import-mode=importlib",
+    "--tb=short",
+    "--verbose",
+]
+# Warnings are errors: a deprecation that a dependency bump brings in must fail the suite.
+filterwarnings = ["error"]
