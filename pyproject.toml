@@ -51,6 +51,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "bandit>=1.9.4",
     "poethepoet>=0.49.0",
     "ruff>=0.17.8",
     "ty>=1.5.0",
@@ -131,3 +132,9 @@ pre-summary-newline = true
 [tool.ty.terminal]
 # A warning is a finding like any other: it fails the hook instead of scrolling past.
 error-on-warning = true
+
+[tool.bandit]
+exclude_dirs = [".git", ".venv", "__pycache__", "tests"]
+
+[tool.bandit.assert_used]
+skips = ['tests/test_*.py']
