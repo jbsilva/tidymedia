@@ -1,0 +1,24 @@
+# Configuration file for `prek`, a git hook framework written in Rust.
+# See https://prek.j178.dev for more information.
+#:schema https://www.schemastore.org/prek.json
+
+# `prek update` writes each repository's commit hash, with its tag in a comment. A tag can be moved
+# to other code later, a commit hash cannot.
+[update]
+freeze = true
+
+# prek runs these natively: nothing cloned, no environment, no revision to keep current.
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "check-added-large-files" },
+  # Two names that differ only in case are one file on macOS, so one of them silently goes.
+  { id = "check-case-conflict" },
+  { id = "check-merge-conflict" },
+  { id = "check-toml" },
+  { id = "check-yaml" },
+  { id = "detect-private-key" },
+  { id = "end-of-file-fixer" },
+  { id = "mixed-line-ending" },
+  { id = "trailing-whitespace" },
+]
