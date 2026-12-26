@@ -177,5 +177,8 @@ addopts = [
     "--cov-report=term-missing",
     "--cov-report=xml:reports/coverage.xml",
 ]
+markers = [
+    "integration: runs the real exiftool; part of the default run, `-m integration` runs it alone",
+]
 # Warnings are errors: a deprecation that a dependency bump brings in must fail the suite.
 filterwarnings = ["error"]

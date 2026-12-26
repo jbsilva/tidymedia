@@ -20,6 +20,10 @@ exif
 exiftool
 frontmatter
 GZHC
+IDAT
+IEND
+IHDR
+IIBBBBB
 Insta
 insv
 juliobs
@@ -32,6 +36,7 @@ poethepoet
 prek
 pycache
 pycqa
+pytestmark
 pyupgrade
 readouterr
 SRT
