@@ -1,9 +1,11 @@
 """Reading exiftool's JSON, and calling exiftool, which the other tests never do."""
 
+import io
 import json
+import os
 import subprocess
 from datetime import datetime
-lazy from pathlib import Path
+from pathlib import Path
 
 import pytest
 
@@ -197,3 +199,150 @@ def test_read_keeps_the_files_exiftool_read_when_one_fails(
     text = json.dumps([entry("a.JPG", Make="Apple")])
     monkeypatch.setattr(subprocess, "run", lambda *_, **__: completed(text, 1, "Error: b.JPG"))
     assert exiftool.read(tmp_path, ["a.JPG", "b.JPG"])["a.JPG"].make == "Apple"
+
+
+class FakeExiftool:
+    """Stand in for an exiftool that stays open: it answers each request with the next reply."""
+
+    def __init__(self, *replies: str) -> None:
+        """Queue one reply for each request, as exiftool prints it."""
+        self.stdin = io.StringIO()
+        self.stdout = io.StringIO("".join(f"{reply}\n{{ready}}\n" for reply in replies))
+        self.closed = False
+
+    def wait(self) -> int:
+        """Finish, and note that the hasher asked exiftool to stop first."""
+        self.closed = self.stdin.closed
+        return 0
+
+
+def hashes(**by_name: str | None) -> list[str]:
+    """Build exiftool's reply for each file, with its hash or with no image data."""
+    return [
+        json.dumps([entry(name) | ({"ImageDataHash": value} if value else {})])
+        for name, value in by_name.items()
+    ]
+
+
+def test_a_hasher_starts_one_exiftool_and_asks_each_file_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two copies with different metadata hold the same image, and a repeated question is free."""
+    started: list[FakeExiftool] = []
+
+    def popen(argv: list[str], **_: object) -> FakeExiftool:
+        started.append(FakeExiftool(*hashes(a="fea8", b="fea8")))
+        return started[-1]
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    with exiftool.Hasher() as hasher:
+        assert hasher.same(tmp_path / "a.JPG", tmp_path / "b.JPG")
+        assert hasher.image_hash(tmp_path / "a.JPG") == "fea8"
+        assert started[0].stdin.getvalue().count("-execute") == 2
+    assert len(started) == 1
+    assert started[0].closed
+
+
+def test_a_hasher_compares_bytes_without_image_data(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An .AAE has no image data, so only identical bytes make two of them the same."""
+    for name, text in [("a.AAE", "edits"), ("b.AAE", "edits"), ("c.AAE", "other edits")]:
+        (tmp_path / name).write_text(text)
+    monkeypatch.setattr(
+        subprocess, "Popen", lambda *_, **__: FakeExiftool(*hashes(a=None, b=None, c=None))
+    )
+    with exiftool.Hasher() as hasher:
+        assert hasher.same(tmp_path / "a.AAE", tmp_path / "b.AAE")
+        assert not hasher.same(tmp_path / "a.AAE", tmp_path / "c.AAE")
+
+
+def test_a_hasher_never_sends_a_name_that_exiftool_would_misread(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Past the break exiftool would read options, so the file counts as one with no image data."""
+
+    def popen(*_: object, **__: object) -> object:
+        raise AssertionError
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    folder = tmp_path / "a\n-q"
+    folder.mkdir()
+    monkeypatch.chdir(folder)
+    with exiftool.Hasher() as hasher:
+        assert hasher.image_hash(tmp_path / "a\n-b.jpg") is None
+        assert hasher.image_hash(Path("c.jpg")) is None
+        # A name that is not UTF-8 cannot be written to exiftool at all.
+        assert hasher.image_hash(tmp_path / NOT_UTF8) is None
+
+
+def test_a_hasher_reports_a_missing_exiftool(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The error names the program, not a bare FileNotFoundError."""
+
+    def popen(argv: list[str], **_: object) -> object:
+        raise FileNotFoundError(argv[0])
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    with exiftool.Hasher() as hasher, pytest.raises(ExiftoolError, match="not installed"):
+        hasher.image_hash(tmp_path / "a.JPG")
+
+
+def test_a_hasher_reports_an_exiftool_that_stopped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With no answer there is nothing to compare by."""
+    monkeypatch.setattr(subprocess, "Popen", lambda *_, **__: FakeExiftool())
+    with exiftool.Hasher() as hasher, pytest.raises(ExiftoolError, match="stopped"):
+        hasher.image_hash(tmp_path / "a.JPG")
+
+
+def test_a_hasher_trusts_two_hashes_without_reading_the_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two videos can be large, and different hashes already say they differ."""
+    monkeypatch.setattr(subprocess, "Popen", lambda *_, **__: FakeExiftool(*hashes(a="1", b="2")))
+    with exiftool.Hasher() as hasher:
+        assert not hasher.same(tmp_path / "missing-a.MOV", tmp_path / "missing-b.MOV")
+
+
+def test_a_hasher_reads_every_byte_of_two_files_of_one_size_and_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A copy tool keeps the time, so size and time alike say nothing about the content."""
+    for name, text in [("a.AAE", "edits"), ("b.AAE", "other")]:
+        (tmp_path / name).write_text(text)
+        os.utime(tmp_path / name, (1_000_000_000, 1_000_000_000))
+    monkeypatch.setattr(subprocess, "Popen", lambda *_, **__: FakeExiftool(*hashes(a=None, b=None)))
+    with exiftool.Hasher() as hasher:
+        assert not hasher.same(tmp_path / "a.AAE", tmp_path / "b.AAE")
+
+
+def test_a_hasher_gives_no_hash_when_exiftool_answers_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Exiftool prints nothing for a file it cannot read at all."""
+    monkeypatch.setattr(subprocess, "Popen", lambda *_, **__: FakeExiftool(""))
+    with exiftool.Hasher() as hasher:
+        assert hasher.image_hash(tmp_path / "gone.JPG") is None
+
+
+def test_a_hasher_compares_bytes_when_one_file_has_no_image_data(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With one hash only, the bytes decide."""
+    for name in ["a.JPG", "b.AAE"]:
+        (tmp_path / name).write_text("same bytes")
+    monkeypatch.setattr(subprocess, "Popen", lambda *_, **__: FakeExiftool(*hashes(a="1", b=None)))
+    with exiftool.Hasher() as hasher:
+        assert hasher.same(tmp_path / "a.JPG", tmp_path / "b.AAE")
+
+
+def test_a_hasher_reports_an_answer_that_is_not_json(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The answer to one file is read the same way as the tags."""
+    monkeypatch.setattr(subprocess, "Popen", lambda *_, **__: FakeExiftool("Warning: something"))
+    with exiftool.Hasher() as hasher, pytest.raises(ExiftoolError, match="not JSON"):
+        hasher.image_hash(tmp_path / "a.JPG")

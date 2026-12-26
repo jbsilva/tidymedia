@@ -5,13 +5,20 @@ One call reads the tags of every file in the folder, so the rest of the package 
 process of its own. ``QuickTimeUTC`` makes exiftool read a video's ``CreateDate`` as UTC and give
 local time, which is what a camera's photos carry, so a photo and a video of the same moment sort
 together.
+
+Comparing two files needs their image data hashed. One more exiftool does that for the whole run: it
+stays open and answers each request in turn.
 """
 
+import filecmp
 import json
 import re
 import subprocess  # nosec B404  # exiftool is the one program this package runs
+from contextlib import suppress
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import PurePath
+from typing import Self
 lazy from collections.abc import Iterable
 lazy from pathlib import Path
 
@@ -38,6 +45,14 @@ TAGS = (
     "SubSecTimeOriginal",
     "ImageSize",
 )
+ATTACHED = ("MotionPhotoVideo", "EmbeddedVideoFile", "Trailer")
+"""
+What a photo can carry beside its image, such as the video of an Android motion photo.
+
+The hash leaves it out. exiftool gives its size, which is enough to tell two versions of one photo
+apart. ``Trailer`` is all that follows the image in a JPEG, even when no tag mentions a video.
+"""
+
 _SIZE = re.compile(r"\d+x\d+")
 _MISSING = "exiftool is not installed, or it is not on PATH"
 
@@ -82,6 +97,103 @@ def parse(text: str) -> dict[str, Media]:
     """Turn exiftool's ``-json`` output into a ``Media`` per file name."""
     media = (_media(entry) for entry in _entries(text))
     return {item.name: item for item in media}
+
+
+@dataclass(slots=True)
+class Hasher:
+    """
+    Hash the image data of files, leaving their metadata out, with one exiftool for the run.
+
+    An image tagger or Lightroom often writes into the copy that was there first, so a hash of the
+    whole file would call two copies of one photo different. Each hash is kept for the run, which
+    moves no file before it ends.
+    """
+
+    _process: subprocess.Popen[str] | None = None
+    _hashes: dict[Path, str | None] = field(default_factory=dict)
+
+    def __enter__(self) -> Self:
+        """Start a run, with no exiftool until the first hash."""
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        """End the run, and exiftool with it."""
+        self.close()
+
+    def close(self) -> None:
+        """Let exiftool finish, if it ever started."""
+        if self._process is None:
+            return
+        # An exiftool that already stopped has closed its end of the pipe.
+        with suppress(OSError):
+            if self._process.stdin is not None:
+                self._process.stdin.write("-stay_open\nFalse\n")
+                self._process.stdin.close()
+        self._process.wait()
+        if self._process.stdout is not None:
+            self._process.stdout.close()
+        self._process = None
+
+    def same(self, first: Path, second: Path) -> bool:
+        """
+        Tell whether two files hold the same image, and the same video beside it if there is one.
+
+        Two hashes decide. Without image data, as in an .AAE, bytes do.
+        """
+        first_hash = self.image_hash(first)
+        second_hash = None if first_hash is None else self.image_hash(second)
+        if first_hash is not None and second_hash is not None:
+            return first_hash == second_hash
+        return filecmp.cmp(first, second, shallow=False)
+
+    def image_hash(self, path: Path) -> str | None:
+        """
+        Hash the image data of ``path``, or give ``None`` for a file that has none.
+
+        The size of a video or other data attached to the image follows the hash.
+        """
+        path = path.absolute()
+        if path not in self._hashes:
+            self._hashes[path] = self._ask(path) if _listable(str(path)) else None
+        return self._hashes[path]
+
+    def _ask(self, path: Path) -> str | None:
+        process = self._process or self._start()
+        if process.stdin is None or process.stdout is None:  # pragma: no cover - both are pipes
+            msg = "exiftool has no pipes"
+            raise ExiftoolError(msg)
+        wanted = [f"-{tag}" for tag in ("ImageDataHash", *ATTACHED)]
+        request = ["-json", "-charset", "filename=utf8", *wanted, str(path)]
+        process.stdin.write("\n".join([*request, "-execute", ""]))
+        process.stdin.flush()
+        lines: list[str] = []
+        # exiftool ends each answer with {ready}, and prints errors to the stderr this drops.
+        while (line := process.stdout.readline()) != "{ready}\n":
+            if not line:
+                msg = f"exiftool stopped while it read {path}"
+                raise ExiftoolError(msg)
+            lines.append(line)
+        entries = _entries("".join(lines))
+        digest = _text(entries[0].get("ImageDataHash")) if entries else None
+        if digest is None:
+            return None
+        attached = (_text(entries[0].get(tag)) for tag in ATTACHED)
+        return " ".join([digest, *filter(None, attached)])
+
+    def _start(self) -> subprocess.Popen[str]:
+        argv = ["exiftool", "-stay_open", "True", "-@", "-"]
+        try:
+            self._process = subprocess.Popen(  # noqa: S603  # nosec B603 B607  # fixed argv, no shell, exiftool from PATH
+                argv,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                encoding="utf-8",
+            )
+        except FileNotFoundError as error:
+            raise ExiftoolError(_MISSING) from error
+        return self._process
 
 
 def _run(directory: Path, options: list[str], names: list[str]) -> str:
