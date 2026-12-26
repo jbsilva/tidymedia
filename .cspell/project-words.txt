@@ -8,6 +8,7 @@ exiftool
 frontmatter
 juliobs
 mdformat
+numprocesses
 poethepoet
 prek
 pycache
