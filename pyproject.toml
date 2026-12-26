@@ -62,6 +62,7 @@ dev = [
 test = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "pytest-random-order>=1.2.0",
 ]
 
 [tool.poe]
@@ -158,6 +159,7 @@ addopts = [
     "-ra",
     "--durations=10",
     "--import-mode=importlib",
+    "--random-order",
     "--tb=short",
     "--verbose",
     "--cov=src/tidymedia",
