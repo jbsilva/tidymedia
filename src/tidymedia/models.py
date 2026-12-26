@@ -75,3 +75,44 @@ class Group:
 
     master: str
     followers: tuple[Follower, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Layout:
+    """
+    What a run changes: the name, the folder, or both.
+
+    With ``rename`` a file is named for its date, or for its image size when it has no date. With
+    ``by_date`` a dated file goes under ``YYYY/MM``.
+    """
+
+    rename: bool = True
+    by_date: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class Move:
+    """Move or rename ``source`` to ``target``, both under the folder being sorted."""
+
+    source: PurePath
+    target: PurePath
+
+
+@dataclass(frozen=True, slots=True)
+class Drop:
+    """Delete ``source``, which holds nothing that is not already kept."""
+
+    source: PurePath
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class Keep:
+    """Leave ``source`` where it is, because something else holds its place."""
+
+    source: PurePath
+    reason: str
+
+
+type Action = Move | Drop | Keep
+"""One step of a run."""
