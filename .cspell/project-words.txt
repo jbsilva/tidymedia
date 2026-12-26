@@ -1,0 +1,15 @@
+bandit
+docformatter
+docstrings
+EDITMSG
+exif
+exiftool
+juliobs
+mdformat
+poethepoet
+prek
+pycache
+pyupgrade
+tidymedia
+uv_build
+venv
