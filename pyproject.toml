@@ -42,9 +42,6 @@ Repository = "https://github.com/jbsilva/tidymedia"
 Issues = "https://github.com/jbsilva/tidymedia/issues"
 Changelog = "https://github.com/jbsilva/tidymedia/blob/main/CHANGELOG.md"
 
-[project.scripts]
-tidymedia = "tidymedia:main"
-
 [build-system]
 requires = ["uv_build>=0.14.0,<1.0.0"]
 build-backend = "uv_build"
