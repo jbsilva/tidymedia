@@ -48,3 +48,47 @@ exclude-newer = "1 day"
 [build-system]
 requires = ["uv_build>=0.14.0,<1.0.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+indent-width = 4
+target-version = "py315"
+fix = true
+unsafe-fixes = false
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    # missing-trailing-comma: ruff format warns that this rule fights it, and adds the commas itself
+    "COM812",
+    "CPY001", # missing-copyright-notice: this project has no copyright-header policy
+    "D203",   # one-blank-line-before-class
+    "D212",   # multi-line-summary-first-line
+    "D413",   # blank-line-after-last-section
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/{test_*.py,conftest.py,helpers.py}" = [
+    "S101",    # Allow assert in tests
+    "ARG001",  # Allow unused arguments in tests (for pytest fixtures)
+    "INP001",  # No __init__.py needed - pytest uses --import-mode=importlib
+    "PLR2004", # A literal in the assertion reads better than a constant above it
+]
+"**/__init__.py" = [
+    "D104", # Allow empty __init__.py files
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+force-wrap-aliases = true
+lines-after-imports = 2
