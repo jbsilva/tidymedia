@@ -77,6 +77,11 @@ test = [
     "pytest-xdist[psutil]>=3.9.0",
 ]
 
+[tool.renovate-apply]
+# renovate.json5 turns lock file maintenance on, but Renovate's report does not say so. Without this,
+# a transitive dependency in uv.lock stays behind.
+lock-maintenance = true
+
 [tool.poe]
 executor.type = "uv"
 

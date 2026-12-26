@@ -1,0 +1,125 @@
+// Renovate configuration: dependency updates across pyproject.toml and uv.lock, the GitHub Actions
+// workflows, and the hook revisions in prek.toml.
+//
+// Setup: install the Renovate GitHub App (https://github.com/apps/renovate) and merge its one-time
+// "Configure Renovate" pull request.
+//
+// Validate after editing: `npx --yes --package renovate -- renovate-config-validator --strict`. The
+// prek hook runs the same check on every commit.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+
+  // config:best-practices pins each GitHub Action to a full commit hash, with its version in a
+  // comment, and opens the Dependency Dashboard issue.
+  extends: ["config:best-practices"],
+
+  // Without this, an entry in uv.lock that no constraint in pyproject.toml covers only moves for a
+  // security alert. config:best-practices gives it a schedule of its own, so the window is repeated
+  // here to keep it in the same one as the rest.
+  lockFileMaintenance: { enabled: true, schedule: ["* 2-6 * * 1"] },
+
+  timezone: "Europe/Berlin",
+
+  // Monday, 02:00 to 06:59. The window only allows pull requests to open; the app decides when.
+  schedule: ["* 2-6 * * 1"],
+
+  // Raise the lower bound in pyproject.toml with each update, not only uv.lock, so the declared
+  // floor stays the version that is installed.
+  rangeStrategy: "bump",
+
+  // uv refuses to lock a release younger than a day ([tool.uv] exclude-newer), so Renovate waits
+  // as long. A newer release would give a pull request whose uv.lock cannot resolve.
+  minimumReleaseAge: "1 days",
+
+  // A security fix opens outside the window. It still waits the day: uv locks no release younger
+  // than that, so an earlier pull request would carry only a lock error.
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: {
+    labels: ["dependencies", "security"],
+  },
+
+  labels: ["dependencies"],
+
+  // Renovate has no manager for prek.toml yet (renovatebot/renovate#41683), and its pre-commit
+  // manager reads only .pre-commit-config.yaml. Without this, the hook revisions go stale.
+  customManagers: [
+    {
+      customType: "regex",
+      description: "prek hook revisions in prek.toml",
+      managerFilePatterns: ["/(^|/)prek\\.toml$/"],
+      // The repository slug, the commit the revision pins, and the tag in the comment after it:
+      // rev = "<hash>"  # frozen: v1.2.3. "[^\\[]*?" never crosses into the next [[repos]] table,
+      // so a revision is never paired with the wrong repository. Local hooks have no revision.
+      matchStrings: [
+        "repo\\s*=\\s*[\"']https://github\\.com/(?<packageName>[^\"'\\s]+?)(?:\\.git)?[\"'][^\\[]*?rev\\s*=\\s*[\"'](?<currentDigest>[0-9a-f]{40})[\"']\\s*#\\s*frozen:\\s*(?<currentValue>\\S+)",
+      ],
+      datasourceTemplate: "github-tags",
+    },
+  ],
+
+  // Pull request titles read "build(deps): ...". The type is set in packageRules below.
+  semanticCommits: "enabled",
+  semanticCommitScope: "deps",
+
+  packageRules: [
+    // config:best-practices sets the type to "fix" or "chore" in a package rule of its own, which
+    // wins over a top-level semanticCommitType. A rule here comes later and wins over that one.
+    {
+      description: "Every update is a build change",
+      matchPackageNames: ["*"],
+      semanticCommitType: "build",
+    },
+
+    // requires-python is a decision about who can install the package, not a dependency floor.
+    // "replace" keeps the global "bump" from raising it. A release outside the range waits as a
+    // checkbox on the dashboard.
+    {
+      description: "Do not raise the requires-python floor",
+      matchManagers: ["pep621"],
+      matchDepTypes: ["requires-python"],
+      rangeStrategy: "replace",
+      dependencyDashboardApproval: true,
+    },
+
+    // Minor and patch updates come in one pull request per ecosystem. A major one comes alone.
+    {
+      description: "GitHub Actions: group minor and patch",
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "github-actions (minor+patch)",
+    },
+    {
+      description: "Python runtime dependencies: group minor and patch",
+      matchManagers: ["pep621"],
+      matchDepTypes: ["project.dependencies"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "python production (minor+patch)",
+    },
+    {
+      // Every PEP 735 group shares the dep type "dependency-groups", so this covers dev and test.
+      description: "Python dev and test dependencies: group minor and patch",
+      matchManagers: ["pep621"],
+      matchDepTypes: ["dependency-groups"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "python development (minor+patch)",
+    },
+
+    // Every prek hook in one pull request. The rules after this one win for the tools that also
+    // sit in pyproject.toml, so the hook and the package move together.
+    {
+      description: "prek hooks",
+      matchManagers: ["custom.regex"],
+      groupName: "prek hooks",
+    },
+    {
+      description: "ruff: the dev dependency and the ruff-pre-commit hook",
+      matchPackageNames: ["ruff", "astral-sh/ruff-pre-commit"],
+      groupName: "ruff",
+    },
+    {
+      description: "bandit: the dev dependency and the PyCQA/bandit hook",
+      matchPackageNames: ["bandit", "PyCQA/bandit"],
+      groupName: "bandit",
+    },
+  ],
+}

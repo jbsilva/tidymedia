@@ -22,6 +22,7 @@ hooks = [
   { id = "check-added-large-files" },
   # Two names that differ only in case are one file on macOS, so one of them silently goes.
   { id = "check-case-conflict" },
+  { id = "check-json5" },
   { id = "check-merge-conflict" },
   { id = "check-toml" },
   { id = "check-yaml" },
@@ -100,6 +101,12 @@ hooks = [{ id = "typos" }]
 repo = "https://github.com/hukkin/mdformat"
 rev = "82912cdaea4fb830f751504486a7879c70526547"  # frozen: 1.0.0
 hooks = [{ id = "mdformat", additional_dependencies = ["mdformat-gfm", "mdformat-frontmatter"] }]
+
+# A typo in renovate.json5 stops the updates without a word, so the config is checked on commit.
+[[repos]]
+repo = "https://github.com/renovatebot/pre-commit-hooks"
+rev = "5d757c7514fa61393bcf18f65a933ec3a47a2600"  # frozen: 45.52.0
+hooks = [{ id = "renovate-config-validator", args = ["--strict"] }]
 
 # Local hooks run the tool already installed in the project venv, so the hook and the commands
 # AGENTS.md documents execute the same locked version.
