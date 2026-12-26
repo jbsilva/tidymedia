@@ -18,3 +18,6 @@ reports/
 
 # Hypothesis example database (the failing inputs it replays first)
 .hypothesis/
+
+# The mutated copy of the code that mutmut runs the suite against
+mutants/

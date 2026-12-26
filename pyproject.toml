@@ -66,6 +66,9 @@ dev = [
     "ruff>=0.17.8",
     "ty>=1.5.0",
 ]
+mutation = [
+    "mutmut>=3.10.0",
+]
 test = [
     "hypothesis>=6.179.0",
     "pytest>=9.2.0",
@@ -101,6 +104,11 @@ executor = { with = ["prek"] }
 [tool.poe.tasks.test]
 help = "Run the test suite (extra arguments go to pytest)"
 cmd = "pytest"
+
+[tool.poe.tasks.mutate]
+help = "Mutation-test the suite with mutmut (slow; extra arguments name the mutants to run)"
+cmd = "mutmut run"
+executor = { group = ["test", "mutation"] }
 
 [tool.poe.tasks.check]
 help = "Run all the checks to do before a commit"
@@ -248,7 +256,22 @@ exclude_dirs = [".git", ".venv", "__pycache__", "tests"]
 [tool.bandit.assert_used]
 skips = ['tests/test_*.py']
 
+[tool.mutmut]
+paths_to_mutate = ["src/tidymedia/"]
+tests_dir = ["tests/"]
+# The suite runs once per mutant: coverage and the xdist workers only slow each run down, and a
+# smaller Hypothesis budget keeps the whole run in minutes.
+pytest_add_cli_args = [
+    "--no-cov",
+    "--numprocesses=0",
+    "--hypothesis-profile=mutation",
+    "-p",
+    "no:cacheprovider",
+]
+
 [tool.pytest.ini_options]
+# Not mutants/, the copy of the code and the tests that mutmut leaves behind.
+testpaths = ["tests"]
 # tests/ on the path so the modules there can import `helpers`. Under --import-mode=importlib a
 # test module is not part of a package, so a plain `from helpers import ...` would not resolve.
 pythonpath = ["tests"]

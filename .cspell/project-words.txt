@@ -5,6 +5,7 @@ backslashreplace
 bandit
 basetemp
 BXRA
+cacheprovider
 capsys
 charliermarsh
 CPF
@@ -33,6 +34,7 @@ juliobs
 Lightroom
 LRF
 mdformat
+mutmut
 MVI
 numprocesses
 poethepoet
@@ -48,9 +50,11 @@ subsecond
 surrogateescape
 tamasfe
 tekumara
+testpaths
 tidymedia
 udcff
 uv_build
 venv
 wrapped
+xdist
 XMP
