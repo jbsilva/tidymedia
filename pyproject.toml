@@ -61,6 +61,7 @@ dev = [
 ]
 test = [
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
 ]
 
 [tool.poe]
@@ -159,6 +160,10 @@ addopts = [
     "--import-mode=importlib",
     "--tb=short",
     "--verbose",
+    "--cov=src/tidymedia",
+    "--cov-branch",
+    "--cov-report=term-missing",
+    "--cov-report=xml:reports/coverage.xml",
 ]
 # Warnings are errors: a deprecation that a dependency bump brings in must fail the suite.
 filterwarnings = ["error"]

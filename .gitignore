@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Test coverage
+.coverage
+lcov.info
+
+# Generated reports (coverage.xml)
+reports/
