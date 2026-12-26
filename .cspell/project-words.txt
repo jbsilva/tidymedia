@@ -1,5 +1,6 @@
 AAE
 addopts
+APFS
 Arashi
 backslashreplace
 bandit
@@ -23,6 +24,7 @@ exiftool
 frontmatter
 getbasetemp
 GZHC
+hdiutil
 IDAT
 IEND
 IHDR
@@ -47,6 +49,7 @@ pyupgrade
 readouterr
 renovatebot
 sarif
+sparseimage
 SRT
 subsec
 subsecond
@@ -59,6 +62,7 @@ tidymedia
 udcff
 uv_build
 venv
+volname
 wrapped
 xdist
 XMP

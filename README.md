@@ -180,6 +180,11 @@ uv run poe check   # ruff lint and format, ty, import-linter, then every prek ho
 uv run poe test    # the test suite
 ```
 
+[How tidymedia works](https://github.com/jbsilva/tidymedia/blob/main/docs/architecture.md) explains
+how a run plans each move, and
+[Development](https://github.com/jbsilva/tidymedia/blob/main/docs/development.md) explains the
+tests, including the property tests and mutation testing.
+
 The end-to-end tests need exiftool. They are skipped where it is not installed. If
 `TIDYMEDIA_REQUIRE_EXIFTOOL=1` is set, a missing exiftool fails them instead. To run only these
 tests, use `uv run pytest -m integration`.

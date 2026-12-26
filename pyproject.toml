@@ -300,3 +300,7 @@ markers = [
 ]
 # Warnings are errors: a deprecation that a dependency bump brings in must fail the suite.
 filterwarnings = ["error"]
+
+[tool.typos.default.extend-identifiers]
+# The plural of PNG. typos reads it as "PN" and "Gs", and would change "PN" to "ON".
+PNGs = "PNGs"
