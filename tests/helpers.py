@@ -1,0 +1,14 @@
+"""Builders the tests share."""
+
+from dataclasses import replace
+from datetime import datetime
+
+from tidymedia.models import Media
+
+
+TAKEN = datetime(2026, 12, 13, 12, 12, 49)
+
+
+def photo(name: str, taken: datetime | None = TAKEN, **tags: object) -> Media:
+    """Build an iPhone camera photo, unless the tags say otherwise."""
+    return replace(Media(name, make="Apple", taken=taken, size="4032x3024"), **tags)
