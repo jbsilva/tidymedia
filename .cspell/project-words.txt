@@ -3,6 +3,7 @@ addopts
 Arashi
 backslashreplace
 bandit
+basetemp
 BXRA
 capsys
 charliermarsh
@@ -19,6 +20,7 @@ EXDEV
 exif
 exiftool
 frontmatter
+getbasetemp
 GZHC
 IDAT
 IEND
